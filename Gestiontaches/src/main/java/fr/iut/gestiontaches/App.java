@@ -20,6 +20,13 @@ import java.io.IOException;
  * @author BRIAND
  */
 public class App extends Application {
+    
+    /**
+     * Crée l'application. Le constructeur est appelé automatiquement
+     * par JavaFX au lancement, avant la méthode {@link #start(Stage)}.
+     */
+    public App() {
+    }
 
     /**
      * Méthode appelée automatiquement par JavaFX au lancement.

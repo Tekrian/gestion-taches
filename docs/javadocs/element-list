@@ -1,0 +1,5 @@
+module:fr.iut.gestiontaches
+fr.iut.gestiontaches
+fr.iut.gestiontaches.modele
+fr.iut.gestiontaches.persistance
+fr.iut.gestiontaches.vue
