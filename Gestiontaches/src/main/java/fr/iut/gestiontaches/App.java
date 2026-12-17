@@ -1,55 +1,67 @@
 package fr.iut.gestiontaches;
 
 import fr.iut.gestiontaches.modele.GestionnaireTaches;
-import fr.iut.gestiontaches.modele.Importance;
-import fr.iut.gestiontaches.modele.Tache;
-import fr.iut.gestiontaches.modele.TypeTache;
 import fr.iut.gestiontaches.persistance.SauvegardeTaches;
-import java.io.IOException;
-import java.time.LocalDate;
+import fr.iut.gestiontaches.vue.FenetrePrincipale;
+
 import javafx.application.Application;
-import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
+import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 
+import java.io.IOException;
 
 /**
- * JavaFX App
+ * Point d'entrée de l'application de gestion de tâches.
+ * <p>
+ * Au lancement, les tâches sauvegardées sont chargées dans le
+ * {@link GestionnaireTaches}, puis la fenêtre principale s'affiche.
+ *
+ * @author BRIAND
  */
 public class App extends Application {
 
+    /**
+     * Méthode appelée automatiquement par JavaFX au lancement.
+     *
+     * @param stage la fenêtre principale fournie par JavaFX
+     */
     @Override
     public void start(Stage stage) {
-        var javaVersion = SystemInfo.javaVersion();
-        var javafxVersion = SystemInfo.javafxVersion();
+        GestionnaireTaches gestionnaire = GestionnaireTaches.getInstance();
+        SauvegardeTaches sauvegarde = new SauvegardeTaches();
 
-        var label = new Label("Hello, JavaFX " + javafxVersion + ", running on Java " + javaVersion + ".");
-        var scene = new Scene(new StackPane(label), 640, 480);
-        stage.setScene(scene);
-        stage.show();
+        chargerTaches(gestionnaire, sauvegarde);
+        gestionnaire.setSauvegarde(sauvegarde);
+
+        FenetrePrincipale fenetre = new FenetrePrincipale(stage);
+        fenetre.afficher();
     }
 
+    /**
+     * Charge les tâches sauvegardées dans le gestionnaire.
+     * En cas d'erreur, un message est affiché et l'application démarre sans tâche.
+     *
+     * @param gestionnaire le gestionnaire à remplir
+     * @param sauvegarde   la sauvegarde à lire
+     */
+    private void chargerTaches(GestionnaireTaches gestionnaire, SauvegardeTaches sauvegarde) {
+        try {
+            gestionnaire.chargerTaches(sauvegarde.charger());
+        } catch (IOException | ClassNotFoundException e) {
+            Alert erreur = new Alert(Alert.AlertType.ERROR);
+            erreur.setTitle("Erreur de chargement");
+            erreur.setHeaderText("Impossible de lire les tâches sauvegardées.");
+            erreur.setContentText("Fichier : " + sauvegarde.getFichier() + "\n" + e.getMessage());
+            erreur.showAndWait();
+        }
+    }
+
+    /**
+     * Lance l'application JavaFX.
+     *
+     * @param args arguments de la ligne de commande (non utilisés)
+     */
     public static void main(String[] args) {
-        // ===== TEST TEMPORAIRE : sauvegarde =====
-    SauvegardeTaches sauvegarde = new SauvegardeTaches();
-    GestionnaireTaches g = GestionnaireTaches.getInstance();
-    g.setSauvegarde(sauvegarde);
-
-    g.ajouter(new Tache(TypeTache.ETUDES, "Rendre le projet Java", "JAR + Javadoc",
-                        LocalDate.now(), Importance.CRITIQUE));
-    System.out.println("Fichier : " + sauvegarde.getFichier());
-    System.out.println("Existe ? " + sauvegarde.getFichier().exists());          // true
-
-    // On simule un redémarrage : on relit le fichier
-    try {
-        System.out.println("Relu depuis le fichier : " + sauvegarde.charger());
-    } catch (IOException | ClassNotFoundException e) {
-        System.out.println("Erreur de lecture : " + e.getMessage());
+        launch(args);
     }
-    // =========================================
-    
-    launch();
-}
-
 }
