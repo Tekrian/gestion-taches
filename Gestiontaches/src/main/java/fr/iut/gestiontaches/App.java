@@ -4,6 +4,8 @@ import fr.iut.gestiontaches.modele.GestionnaireTaches;
 import fr.iut.gestiontaches.modele.Importance;
 import fr.iut.gestiontaches.modele.Tache;
 import fr.iut.gestiontaches.modele.TypeTache;
+import fr.iut.gestiontaches.persistance.SauvegardeTaches;
+import java.io.IOException;
 import java.time.LocalDate;
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -29,20 +31,23 @@ public class App extends Application {
     }
 
     public static void main(String[] args) {
-    //TEST TEMPORAIRE : GestionnaireTaches (Singleton)
-    GestionnaireTaches g1 = GestionnaireTaches.getInstance();
-    GestionnaireTaches g2 = GestionnaireTaches.getInstance();
-    System.out.println("Même objet ? " + (g1 == g2)); // qui doit donner true si bien 
+        // ===== TEST TEMPORAIRE : sauvegarde =====
+    SauvegardeTaches sauvegarde = new SauvegardeTaches();
+    GestionnaireTaches g = GestionnaireTaches.getInstance();
+    g.setSauvegarde(sauvegarde);
 
-    Tache a = new Tache(TypeTache.ETUDES, "Réviser", "", LocalDate.now(), Importance.HAUTE);
-    Tache b = new Tache(TypeTache.LOISIR, "Cinéma", "", LocalDate.now().plusDays(3), Importance.FAIBLE);
-    g1.ajouter(a);
-    g1.ajouter(b);
-    System.out.println("Tâches vues par g2 : " + g2.getTaches().size());  // 2
-    System.out.println("Tâches du jour : " + g2.getTachesDuJour());         // Réviser
+    g.ajouter(new Tache(TypeTache.ETUDES, "Rendre le projet Java", "JAR + Javadoc",
+                        LocalDate.now(), Importance.CRITIQUE));
+    System.out.println("Fichier : " + sauvegarde.getFichier());
+    System.out.println("Existe ? " + sauvegarde.getFichier().exists());          // true
 
-    g2.supprimer(b);
-    System.out.println("Après suppression, vues par g1 : " + g1.getTaches().size());  // 1
+    // On simule un redémarrage : on relit le fichier
+    try {
+        System.out.println("Relu depuis le fichier : " + sauvegarde.charger());
+    } catch (IOException | ClassNotFoundException e) {
+        System.out.println("Erreur de lecture : " + e.getMessage());
+    }
+    // =========================================
     
     launch();
 }

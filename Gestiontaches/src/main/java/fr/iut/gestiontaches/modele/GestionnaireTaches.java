@@ -3,6 +3,9 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package fr.iut.gestiontaches.modele;
+import fr.iut.gestiontaches.persistance.SauvegardeTaches;
+
+import java.io.IOException;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,6 +27,8 @@ public class GestionnaireTaches {
     
     /** La liste des tâches. */
     private final List<Tache> taches;
+    /** La sauvegarde utilisée après chaque changement ({@code null} = pas de sauvegarde). */
+    private SauvegardeTaches sauvegarde;
     
     /**
      * Constructeur privé : ne peut pas être appelé depuis une autre classe.
@@ -56,6 +61,7 @@ public class GestionnaireTaches {
             throw new IllegalArgumentException("Impossible d'ajouter une tâche nulle");
         }
         taches.add(tache);
+        enregistrer();
     }   
     
     /**
@@ -68,7 +74,7 @@ public class GestionnaireTaches {
         if(!taches.contains(tache)){
             throw new IllegalArgumentException("Cette tâche n'existe pas dans la liste.");
         }
-        
+        enregistrer();
     }
     
     /**
@@ -78,7 +84,11 @@ public class GestionnaireTaches {
      * @return {@code true} si la tâche a été trouvée et supprimée
      */
     public boolean supprimer(Tache tache) {
-        return taches.remove(tache);
+        boolean supprimee = taches.remove(tache);
+        if (supprimee) {
+            enregistrer();
+        }
+        return supprimee;
     }
     
     /**
@@ -137,6 +147,31 @@ public class GestionnaireTaches {
      */
     public void reinitialiser() {
         taches.clear();
+        sauvegarde = null;
+    }
+    
+    /**
+    * Définit la sauvegarde à utiliser après chaque changement.
+    *
+    * @param sauvegarde la sauvegarde, ou {@code null} pour ne rien sauvegarder
+    */
+    public void setSauvegarde(SauvegardeTaches sauvegarde) {
+        this.sauvegarde = sauvegarde;
+    }
+
+    /**
+     * Sauvegarde toutes les tâches dans le fichier, si une sauvegarde est définie.
+     * Appelée après chaque ajout, modification ou suppression.
+     */
+    private void enregistrer() {
+        if (sauvegarde == null) {
+            return;
+        }
+        try {
+            sauvegarde.sauvegarder(taches);
+        } catch (IOException e) {
+            System.err.println("Erreur lors de la sauvegarde des tâches : " + e.getMessage());
+        }
     }
     
 }
