@@ -2,6 +2,7 @@ package fr.iut.gestiontaches;
 
 import fr.iut.gestiontaches.modele.GestionnaireTaches;
 import fr.iut.gestiontaches.persistance.SauvegardeTaches;
+import fr.iut.gestiontaches.vue.AlerteTachesDuJour;
 import fr.iut.gestiontaches.vue.FenetrePrincipale;
 
 import javafx.application.Application;
@@ -35,6 +36,8 @@ public class App extends Application {
 
         FenetrePrincipale fenetre = new FenetrePrincipale(stage);
         fenetre.afficher();
+        // Affichage de l'alerte des tâches du jour après l'affichage de la fenêtre principale
+        AlerteTachesDuJour.afficher(stage, gestionnaire.getTachesDuJour());
     }
 
     /**
