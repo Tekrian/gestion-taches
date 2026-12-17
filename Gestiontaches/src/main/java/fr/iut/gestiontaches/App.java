@@ -1,5 +1,6 @@
 package fr.iut.gestiontaches;
 
+import fr.iut.gestiontaches.modele.GestionnaireTaches;
 import fr.iut.gestiontaches.modele.Importance;
 import fr.iut.gestiontaches.modele.Tache;
 import fr.iut.gestiontaches.modele.TypeTache;
@@ -28,31 +29,21 @@ public class App extends Application {
     }
 
     public static void main(String[] args) {
-    // TEST TEMPORAIRE de la classe Tache
-    Tache t = new Tache(TypeTache.ETUDES,"Réviser", "Chapitre 14"
-                       , LocalDate.now().plusDays(2),  Importance.HAUTE);
-    System.out.println("Nom          : " + t.getNom());
-    System.out.println("Description  : " + t.getDescription());
-    System.out.println("Type         : " + t.getType());
-    System.out.println("Importance   : " + t.getImportance());
-    System.out.println("Créée le     : " + t.getDateCreation());
-    System.out.println("Date limite  : " + t.getDateLimite());
-    
-    
-    //tâches du jour
-    System.out.println("À faire aujourd'hui ? " + t.estAFaireAujourdhui());
-    t.setDateLimite(LocalDate.now());
-    System.out.println("Après changement de date : " + t.estAFaireAujourdhui());
-    t.setTerminee(true);
-    System.out.println("Une fois terminée : " + t.estAFaireAujourdhui());
+    //TEST TEMPORAIRE : GestionnaireTaches (Singleton)
+    GestionnaireTaches g1 = GestionnaireTaches.getInstance();
+    GestionnaireTaches g2 = GestionnaireTaches.getInstance();
+    System.out.println("Même objet ? " + (g1 == g2)); // qui doit donner true si bien 
 
-    // la vérification pour une tâche sans nom
-    try {
-        Tache tache = new Tache(TypeTache.LOISIR, "", "desc", LocalDate.now(), Importance.FAIBLE);
-        System.out.println("ERREUR : la tâche sans nom a été acceptée !");
-    } catch (IllegalArgumentException e) {
-        System.out.println("Refusée comme prévu : " + e.getMessage());
-    }
+    Tache a = new Tache(TypeTache.ETUDES, "Réviser", "", LocalDate.now(), Importance.HAUTE);
+    Tache b = new Tache(TypeTache.LOISIR, "Cinéma", "", LocalDate.now().plusDays(3), Importance.FAIBLE);
+    g1.ajouter(a);
+    g1.ajouter(b);
+    System.out.println("Tâches vues par g2 : " + g2.getTaches().size());  // 2
+    System.out.println("Tâches du jour : " + g2.getTachesDuJour());         // Réviser
+
+    g2.supprimer(b);
+    System.out.println("Après suppression, vues par g1 : " + g1.getTaches().size());  // 1
+    
     launch();
 }
 
