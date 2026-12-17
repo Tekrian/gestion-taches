@@ -10,17 +10,23 @@ import fr.iut.gestiontaches.modele.Tache;
 import fr.iut.gestiontaches.modele.TypeTache;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.stage.Stage;
 
 /**
@@ -49,6 +55,9 @@ public class FenetrePrincipale {
     /** Le tableau des tâches. */
     private final TableView<Tache> table;
 
+    /** Bouton pour marquer la tâche sélectionnée comme terminée ou à faire. */
+    private final Button boutonTerminer;
+
     /**
      * Construit la fenêtre principale dans le {@link Stage} fourni par JavaFX.
      *
@@ -60,6 +69,7 @@ public class FenetrePrincipale {
 
         donnees = FXCollections.observableArrayList();
         table = creerTable();
+        boutonTerminer = new Button("Marquer terminée");
 
         Label titre = new Label("Mes tâches");
         titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
@@ -67,6 +77,7 @@ public class FenetrePrincipale {
         BorderPane racine = new BorderPane();
         racine.setTop(titre);
         racine.setCenter(table);
+        racine.setBottom(creerBarreBoutons());
         racine.setPadding(new Insets(10));
         BorderPane.setMargin(titre, new Insets(0, 0, 10, 0));
 
@@ -172,6 +183,110 @@ public class FenetrePrincipale {
         }
         return "À venir";
     }
+    
+        /**
+     * Crée la barre de boutons en bas de la fenêtre.
+     * Les boutons qui agissent sur une tâche sont grisés tant qu'aucune
+     * ligne n'est sélectionnée.
+     *
+     * @return la barre de boutons
+     */
+    private HBox creerBarreBoutons() {
+        Button boutonAjouter = new Button("Ajouter");
+        Button boutonModifier = new Button("Modifier");
+        Button boutonSupprimer = new Button("Supprimer");
+
+        // les actions des buttons
+        boutonAjouter.setOnAction(e -> ouvrirFormulaire(null));
+        boutonModifier.setOnAction(e -> ouvrirFormulaire(tacheSelectionnee()));
+        boutonSupprimer.setOnAction(e -> supprimerTacheSelectionnee());
+        boutonTerminer.setOnAction(e -> basculerTerminee());
+
+        // Grisés tant qu'aucune ligne n'est sélectionnée
+        boutonModifier.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        boutonSupprimer.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        boutonTerminer.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+
+        // Le texte du bouton Terminer change selon la tâche sélectionnée
+        table.getSelectionModel().selectedItemProperty()
+                .addListener((obs, ancienne, nouvelle) -> mettreAJourBoutonTerminer());
+
+        HBox barre = new HBox(10, boutonAjouter, boutonModifier, boutonSupprimer, boutonTerminer);
+        barre.setPadding(new Insets(10, 0, 0, 0));
+
+        //responsive : les bouttons dans barre
+        for (Button b : new Button[]{boutonAjouter, boutonModifier, boutonSupprimer, boutonTerminer}) {
+            b.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(b, Priority.ALWAYS);
+        }
+        return barre;
+    }
+
+    /**
+     * Retourne la tâche sélectionnée dans le tableau.
+     *
+     * @return la tâche sélectionnée, ou {@code null} si aucune
+     */
+    private Tache tacheSelectionnee() {
+        return table.getSelectionModel().getSelectedItem();
+    }
+
+    /**
+     * Ouvre le formulaire d'ajout (si {@code tache} vaut {@code null})
+     * ou de modification d'une tâche, puis rafraîchit le tableau.
+     *
+     * @param tache la tâche à modifier, ou {@code null} pour en créer une nouvelle
+     */
+    private void ouvrirFormulaire(Tache tache) {
+        FormulaireTache formulaire = new FormulaireTache(stage, tache);
+        formulaire.afficher();   // attend que le formulaire soit fermé
+        rafraichir();
+    }
+
+    /**
+     * Demande confirmation puis supprime la tâche sélectionnée.
+     */
+    private void supprimerTacheSelectionnee() {
+        Tache tache = tacheSelectionnee();
+        if (tache == null) {
+            return;
+        }
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.initOwner(stage);
+        confirmation.setTitle("Supprimer une tâche");
+        confirmation.setHeaderText("Supprimer la tâche « " + tache.getNom() + " » ?");
+        confirmation.setContentText("Cette action est définitive.");
+
+        Optional<ButtonType> reponse = confirmation.showAndWait();
+        if (reponse.isPresent() && reponse.get() == ButtonType.OK) {
+            gestionnaire.supprimer(tache);
+            rafraichir();
+        }
+    }
+
+    /**
+     * Marque la tâche sélectionnée comme terminée, ou de nouveau à faire.
+     */
+    private void basculerTerminee() {
+        Tache tache = tacheSelectionnee();
+        if (tache != null) {
+            tache.setTerminee(!tache.isTerminee());
+            gestionnaire.modifier(tache);
+            rafraichir();
+        }
+    }
+
+    /**
+     * Met à jour le texte du bouton Terminer selon la tâche sélectionnée.
+     */
+    private void mettreAJourBoutonTerminer() {
+        Tache tache = tacheSelectionnee();
+        if (tache != null && tache.isTerminee()) {
+            boutonTerminer.setText("Marquer à faire");
+        } else {
+            boutonTerminer.setText("Marquer terminée");
+        }
+    }
 
     /**
      * Recharge les tâches du gestionnaire dans le tableau.
@@ -179,6 +294,7 @@ public class FenetrePrincipale {
     public void rafraichir() {
         donnees.setAll(gestionnaire.getTaches());
         table.refresh();
+        mettreAJourBoutonTerminer();
     }
 
 }
