@@ -37,7 +37,7 @@ public class App extends Application {
         FenetrePrincipale fenetre = new FenetrePrincipale(stage);
         fenetre.afficher();
         // Affichage de l'alerte des tâches du jour après l'affichage de la fenêtre principale
-        AlerteTachesDuJour.afficher(stage, gestionnaire.getTachesDuJour());
+        AlerteTachesDuJour.afficher(stage, gestionnaire.getTachesDuJour(), gestionnaire.getTachesEnRetard().size());
     }
 
     /**
